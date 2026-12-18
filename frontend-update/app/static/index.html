@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clinic</title>
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--text:#1d1d1f;--sub:#6e6e73;--line:rgba(0,0,0,.08);--blue:#0071e3;--blue-d:#0062c4;--red:#ff3b30;--fill:#f0f0f3;--glass:rgba(245,245,247,.72);--shadow:0 2px 12px rgba(0,0,0,.06)}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--text:#f5f5f7;--sub:#98989d;--line:rgba(255,255,255,.12);--blue:#2997ff;--blue-d:#0a84ff;--red:#ff453a;--fill:#2c2c2e;--glass:rgba(0,0,0,.7);--shadow:none}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+header{position:sticky;top:0;z-index:5;padding:calc(10px + env(safe-area-inset-top)) 20px 10px;background:var(--glass);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--line)}
+header b{font-size:17px;font-weight:600;letter-spacing:-.02em}
+main{max-width:760px;margin:0 auto;padding:28px 20px calc(120px + env(safe-area-inset-bottom))}
+h1{font-size:40px;line-height:1.1;font-weight:700;letter-spacing:-.03em;margin:8px 0 4px}
+.lead{color:var(--sub);font-size:19px;margin:0 0 32px}
+h2{font-size:22px;font-weight:600;letter-spacing:-.02em;margin:36px 0 12px}
+.row{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none}.row::-webkit-scrollbar{display:none}
+.doc{flex:0 0 auto;width:172px;padding:18px;border-radius:20px;background:var(--card);box-shadow:var(--shadow);border:2px solid transparent;cursor:pointer;transition:.2s;text-align:left;color:inherit;font:inherit}
+.doc:active{transform:scale(.97)}.doc.on{border-color:var(--blue)}
+.av{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:600;font-size:17px;margin-bottom:12px;background:linear-gradient(135deg,#5ac8fa,#0071e3)}
+.doc b{display:block;font-size:16px;font-weight:600;line-height:1.25}.doc span{color:var(--sub);font-size:14px}
+.day{flex:0 0 auto;width:64px;padding:10px 0;border-radius:16px;background:var(--card);border:0;text-align:center;cursor:pointer;color:inherit;font:inherit;transition:.2s;box-shadow:var(--shadow)}
+.day small{display:block;color:var(--sub);font-size:12px;text-transform:uppercase;letter-spacing:.04em}.day strong{font-size:22px;font-weight:600}
+.day.on{background:var(--blue);color:#fff}.day.on small{color:rgba(255,255,255,.8)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.slot{padding:12px 0;border-radius:14px;border:0;background:var(--card);box-shadow:var(--shadow);font:inherit;font-weight:500;color:var(--blue);cursor:pointer;transition:.15s}
+.slot:active{transform:scale(.96)}.slot.on{background:var(--blue);color:#fff}
+.empty{color:var(--sub);padding:24px;text-align:center;background:var(--card);border-radius:20px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}
+.appt{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line)}.appt:last-child{border:0}
+.appt b{display:block;font-weight:600}.appt span{color:var(--sub);font-size:15px}
+.link{background:none;border:0;color:var(--blue);font:inherit;font-size:15px;cursor:pointer;padding:6px 8px}.link.red{color:var(--red)}
+.btn{width:100%;padding:15px;border:0;border-radius:14px;background:var(--blue);color:#fff;font:inherit;font-weight:600;cursor:pointer;transition:.15s}
+.btn:hover{background:var(--blue-d)}.btn:active{transform:scale(.98)}.btn:disabled{opacity:.5}
+.btn.ghost{background:var(--fill);color:var(--text);margin-top:8px}
+input{width:100%;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--fill);color:var(--text);font:inherit;margin-bottom:10px;outline:none}
+input:focus{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 25%,transparent)}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:.25s;z-index:9}.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;max-width:560px;margin:0 auto;background:var(--card);border-radius:24px 24px 0 0;padding:24px 20px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);box-shadow:0 -8px 40px rgba(0,0,0,.2)}
+.sheet.on{transform:none}.sheet h3{margin:0 0 4px;font-size:22px;letter-spacing:-.02em}.sheet p{margin:0 0 16px;color:var(--sub)}
+.banner{display:flex;justify-content:space-between;align-items:center;background:color-mix(in srgb,var(--blue) 12%,transparent);color:var(--blue);padding:12px 16px;border-radius:14px;margin-bottom:16px;font-size:15px}
+#toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;transition:.3s;z-index:20;background:rgba(40,40,42,.92);backdrop-filter:blur(20px);color:#fff;padding:12px 20px;border-radius:999px;font-size:15px;max-width:90vw;text-align:center;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}#toast.err{background:rgba(255,59,48,.95)}
+</style>
+</head>
+<body>
+<header><b>Clinic</b></header>
+<main>
+  <h1>Book your visit.</h1>
+  <p class="lead">Pick a doctor, choose a time, done.</p>
+  <div id="banner"></div>
+  <h2>Doctor</h2><div class="row" id="doctors"></div>
+  <h2>Day</h2><div class="row" id="days"></div>
+  <h2>Time</h2><div id="slots"></div>
+  <h2>Your appointments</h2><div id="appts"></div>
+</main>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet"></div>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const S={doctors:[],doctor:null,date:null,slot:null,resched:null,patient:null};
+try{S.patient=JSON.parse(localStorage.getItem('patient')||'null')}catch(e){}
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const hm=iso=>iso.slice(11,16);
+const nice=iso=>new Date(iso).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})+' · '+hm(iso);
+
+async function api(path,opts={}){
+  const r=await fetch(path,{headers:{'content-type':'application/json'},...opts});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){const m=typeof d.detail==='string'?d.detail:Array.isArray(d.detail)?d.detail.map(x=>x.msg).join(', '):'Something went wrong';throw new Error(m)}
+  return d;
+}
+let tt;function toast(m,err){const t=$('#toast');t.textContent=m;t.className='on'+(err?' err':'');clearTimeout(tt);tt=setTimeout(()=>t.className='',3200)}
+function sheet(html){$('#sheet').innerHTML=html;$('#sheet').classList.add('on');$('#scrim').classList.add('on')}
+function closeSheet(){$('#sheet').classList.remove('on');$('#scrim').classList.remove('on')}
+$('#scrim').onclick=closeSheet;
+
+function renderDoctors(){
+  $('#doctors').innerHTML=S.doctors.map(d=>`<button class="doc ${S.doctor===d.id?'on':''}" data-id="${d.id}"><div class="av">${esc(d.name.replace('Dr. ','').split(' ').map(w=>w[0]).join('').slice(0,2))}</div><b>${esc(d.name)}</b><span>${esc(d.specialty)}</span></button>`).join('');
+  document.querySelectorAll('.doc').forEach(b=>b.onclick=()=>{if(S.resched)return toast('Finish or cancel rescheduling first',1);S.doctor=+b.dataset.id;S.slot=null;renderDoctors();loadSlots()});
+}
+function renderDays(){
+  const out=[];for(let i=0;i<14;i++){const d=new Date();d.setDate(d.getDate()+i);out.push(d)}
+  $('#days').innerHTML=out.map(d=>`<button class="day ${S.date===ymd(d)?'on':''}" data-d="${ymd(d)}"><small>${d.toLocaleDateString(undefined,{weekday:'short'})}</small><strong>${d.getDate()}</strong></button>`).join('');
+  document.querySelectorAll('.day').forEach(b=>b.onclick=()=>{S.date=b.dataset.d;S.slot=null;renderDays();loadSlots()});
+}
+async function loadSlots(){
+  const box=$('#slots');
+  try{
+    const d=await api(`/doctors/${S.doctor}/availability?date=${S.date}`);
+    box.innerHTML=d.slots.length?`<div class="grid">${d.slots.map(s=>`<button class="slot" data-t="${s.start_time}">${hm(s.start_time)}</button>`).join('')}</div>`:'<div class="empty">No free times on this day.</div>';
+    box.querySelectorAll('.slot').forEach(b=>b.onclick=()=>pick(b.dataset.t));
+  }catch(e){box.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+}
+function pick(t){S.slot=t;S.resched?confirmResched():confirmBook()}
+function docName(id){const d=S.doctors.find(x=>x.id===id);return d?d.name:'Doctor'}
+
+function confirmBook(){
+  const d=S.doctors.find(x=>x.id===S.doctor);
+  sheet(`<h3>Confirm appointment</h3><p>${esc(d.name)} · ${esc(nice(S.slot))}</p>
+    ${S.patient?`<p>Booking as <b>${esc(S.patient.name)}</b> · <button class="link" id="notme">Not you?</button></p>`:`<input id="pn" placeholder="Full name" autocomplete="name"><input id="pp" placeholder="Phone" inputmode="tel" autocomplete="tel">`}
+    <button class="btn" id="go">Book appointment</button><button class="btn ghost" id="no">Cancel</button>`);
+  $('#no').onclick=closeSheet;
+  if($('#notme'))$('#notme').onclick=()=>{S.patient=null;localStorage.removeItem('patient');renderAppts();confirmBook()};
+  $('#go').onclick=async()=>{
+    const b=$('#go');b.disabled=true;
+    try{
+      if(!S.patient){
+        const name=$('#pn').value.trim(),phone=$('#pp').value.trim();
+        if(!name||phone.length<5)throw new Error('Enter your name and phone number');
+        S.patient=await api('/patients',{method:'POST',body:JSON.stringify({name,phone})});
+        try{localStorage.setItem('patient',JSON.stringify(S.patient))}catch(e){}
+      }
+      await api('/appointments',{method:'POST',body:JSON.stringify({doctor_id:S.doctor,patient_id:S.patient.id,start_time:S.slot})});
+      closeSheet();toast('Appointment booked');S.slot=null;loadSlots();renderAppts();
+    }catch(e){toast(e.message,1);b.disabled=false;loadSlots()}
+  };
+}
+function confirmResched(){
+  sheet(`<h3>Move appointment</h3><p>${esc(docName(S.doctor))} · ${esc(nice(S.slot))}</p><button class="btn" id="go">Confirm new time</button><button class="btn ghost" id="no">Cancel</button>`);
+  $('#no').onclick=closeSheet;
+  $('#go').onclick=async()=>{
+    try{await api(`/appointments/${S.resched.id}/reschedule`,{method:'PATCH',body:JSON.stringify({start_time:S.slot,doctor_id:S.doctor})});
+      closeSheet();toast('Appointment moved');S.resched=null;S.slot=null;renderBanner();loadSlots();renderAppts();
+    }catch(e){toast(e.message,1);closeSheet();loadSlots()}
+  };
+}
+function renderBanner(){
+  $('#banner').innerHTML=S.resched?`<div class="banner"><span>Pick a new time for your ${esc(nice(S.resched.start_time))} visit</span><button class="link" id="stop">Cancel</button></div>`:'';
+  if(S.resched)$('#stop').onclick=()=>{S.resched=null;renderBanner()};
+}
+async function renderAppts(){
+  const box=$('#appts');
+  if(!S.patient){box.innerHTML='<div class="empty">Book a visit and it will show up here.</div>';return}
+  try{
+    const list=await api(`/patients/${S.patient.id}/appointments`);
+    box.innerHTML=list.length?`<div class="card">${list.map(a=>`<div class="appt"><div><b>${esc(docName(a.doctor_id))}</b><span>${esc(nice(a.start_time))}</span></div><div><button class="link" data-r="${a.id}">Reschedule</button><button class="link red" data-c="${a.id}">Cancel</button></div></div>`).join('')}</div>`:'<div class="empty">No upcoming appointments.</div>';
+    box.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{S.resched=list.find(a=>a.id==b.dataset.r);S.doctor=S.resched.doctor_id;S.slot=null;renderBanner();renderDoctors();loadSlots();window.scrollTo({top:0,behavior:'smooth'})});
+    box.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>askCancel(+b.dataset.c));
+  }catch(e){box.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+}
+function askCancel(id){
+  sheet(`<h3>Cancel appointment</h3><p>Let us know why.</p><input id="why" placeholder="Reason"><button class="btn" id="go" style="background:var(--red)">Cancel appointment</button><button class="btn ghost" id="no">Keep it</button>`);
+  $('#no').onclick=closeSheet;
+  $('#go').onclick=async()=>{
+    const reason=$('#why').value.trim();if(!reason)return toast('Please add a reason',1);
+    try{await api(`/appointments/${id}/cancel`,{method:'PATCH',body:JSON.stringify({reason})});closeSheet();toast('Appointment cancelled');loadSlots();renderAppts()}
+    catch(e){toast(e.message,1)}
+  };
+}
+(async function init(){
+  S.doctors=await api('/doctors');S.doctor=S.doctors[0].id;S.date=ymd(new Date());
+  renderDoctors();renderDays();loadSlots();renderAppts();
+})().catch(e=>toast(e.message,1));
+</script>
+</body>
+</html>
