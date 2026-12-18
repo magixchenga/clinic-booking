@@ -1,7 +1,9 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse, RedirectResponse
+from pathlib import Path
+
+from fastapi.responses import FileResponse, JSONResponse
 
 from app import models  # noqa: F401  (register tables)
 from app.db import Base, SessionLocal, engine
@@ -34,6 +36,9 @@ def health():
     return {"status": "ok"}
 
 
+STATIC = Path(__file__).parent / "static"
+
+
 @app.get("/", include_in_schema=False)
 def root():
-    return RedirectResponse("/docs")
+    return FileResponse(STATIC / "index.html")

@@ -2,7 +2,7 @@
 
 REST API for a small clinic (5 doctors, 30-minute slots) built with **FastAPI + SQLAlchemy**, Postgres in production (Neon), SQLite locally/tests.
 
-- **Live URL:** `https://<YOUR-APP>.onrender.com` (docs at `/docs`)
+- **Live URL:** https://clinic-booking-af5i.onrender.com (UI at `/`, API docs at `/docs`)
 - **Deploys:** every merge/push to `main` that passes tests (see [CI/CD](#cicd))
 
 ## Section 1 - System design
