@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: clinic-booking-api
+    runtime: docker
+    plan: free
+    autoDeploy: false          # deploys are triggered by GitHub Actions after tests pass
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL      # Neon connection string, set in the Render dashboard
+        sync: false
