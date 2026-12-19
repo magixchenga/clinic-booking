@@ -3,3 +3,4 @@ __pycache__/
 .venv/
 clinic.db
 .pytest_cache/
+.DS_Store

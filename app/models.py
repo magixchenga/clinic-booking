@@ -36,6 +36,9 @@ class Patient(Base):
     name: Mapped[str] = mapped_column(String(120))
     phone: Mapped[str] = mapped_column(String(32))
     email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+    __table_args__ = (Index("uq_patient_email", "email", unique=True),)
 
 
 class Appointment(Base):

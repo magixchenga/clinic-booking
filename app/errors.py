@@ -27,3 +27,13 @@ class SlotTaken(BookingError):
 class InvalidState(BookingError):
     status_code = 409
     code = "invalid_state"
+
+
+class Unauthorized(BookingError):
+    status_code = 401
+    code = "unauthorized"
+
+
+class Forbidden(BookingError):
+    status_code = 403
+    code = "forbidden"

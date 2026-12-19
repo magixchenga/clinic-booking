@@ -57,3 +57,23 @@ class AvailabilityOut(BaseModel):
     doctor_id: int
     date: str
     slots: list[Slot]
+
+
+_EMAIL = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+
+
+class RegisterRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    phone: str = Field(min_length=5, max_length=32)
+    email: str = Field(pattern=_EMAIL, max_length=255)
+    password: str = Field(min_length=8, max_length=128)
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(max_length=255)
+    password: str = Field(max_length=128)
+
+
+class AuthOut(BaseModel):
+    token: str
+    patient: PatientOut
