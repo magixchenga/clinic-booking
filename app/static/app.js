@@ -62,7 +62,7 @@ $('#authForm').onsubmit=async e=>{
 };
 function logout(){
   token=null;me=null;LS.del('token');closeSheet();$('#bar').classList.remove('on');$('#menu').hidden=true;$('#done').hidden=true;
-  document.body.classList.remove('in-app');$('#app').hidden=true;$('#auth').hidden=false;$('#authForm').classList.add('enter');$('#pw').value='';$('#inv').value='';
+  $('#app').hidden=true;$('#auth').hidden=false;$('#authForm').classList.add('enter');$('#pw').value='';$('#inv').value='';
   mode='login';rrole='patient';layout();
 }
 $('#logout').onclick=logout;
@@ -71,7 +71,7 @@ document.addEventListener('click',()=>$('#menu').hidden=true);
 
 /* ---------- shell ---------- */
 async function enter(){
-  $('#auth').hidden=true;$('#app').hidden=false;document.body.classList.add('in-app');
+  $('#auth').hidden=true;$('#app').hidden=false;
   const h=new Date().getHours(),doc=isDoc();
   const first=doc?me.name.split(' ').slice(0,2).join(' '):me.name.split(' ')[0];
   $('#hello').textContent=`${h<12?'Good morning':h<18?'Good afternoon':'Good evening'}, ${first}.`;

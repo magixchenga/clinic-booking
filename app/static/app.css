@@ -15,7 +15,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .enter{animation:up .6s var(--ease) both}
 /* auth */
 #auth{min-height:100dvh;display:grid;place-items:center;padding:24px}
-.panel{width:100%;max-width:400px;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);border-radius:28px;padding:36px 28px 28px;box-shadow:var(--sh),0 0 0 1px var(--line)}
+.panel{width:100%;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(30px) saturate(180%);-webkit-backdrop-filter:blur(30px) saturate(180%);border-radius:28px;padding:36px 28px 28px;box-shadow:var(--sh),0 0 0 1px var(--line)}
 .panel.shake{animation:shake .4s}
 .mark{width:56px;height:56px;border-radius:16px;margin:0 auto 18px;display:grid;place-items:center;background:linear-gradient(135deg,#5ac8fa,#0071e3);box-shadow:0 8px 20px rgba(0,113,227,.35);animation:pop .7s var(--ease) both}
 .mark svg{width:28px;height:28px}
@@ -95,48 +95,46 @@ select{appearance:none;-webkit-appearance:none;background-image:url("data:image/
 .chip.bad{background:color-mix(in srgb,var(--red) 15%,transparent);color:var(--red)}.chip.gray{background:var(--fill);color:var(--sub)}
 .who{display:inline-block;font-size:12px;font-weight:600;color:var(--blue);background:color-mix(in srgb,var(--blue) 12%,transparent);padding:1px 8px;border-radius:99px;margin-top:2px}
 
-
-/* ---------- hospital scene ---------- */
-.scene{--sky1:#cfe8ff;--far:#d6dee9;--far2:#c4cedb;--fw:#b9cbe0;--bld:#fff;--bld2:#eef2f7;--roof:#dde4ee;--win:#b9d3ee;--win-on:#ffe3a3;--walk:#e1e5ea;--road:#9aa3af;--dash:#fff;--tree:#7ccf9b;--tree2:#5fb882;--trunk:#9b7b55;--canopy:#f4f6f9;--post:#c4ccd8;--inside:#fff1cf;--sun:#ffd60a;--halo:#fff2a8;--cloud:#fff;--ecg:#ff3b30;--starop:0;--signbg:#fff;--ink:#2b3440;--heli:#e5322d;--rotor:#4b5563;--lamp:#ffe27a;--pad:#e8eef6;
-position:fixed;left:0;right:0;bottom:0;height:min(58vh,640px);z-index:-1;pointer-events:none;transition:opacity .8s}
-.scene svg{width:100%;height:100%;display:block}
-body.in-app .scene{opacity:.3}
-@media(prefers-color-scheme:dark){.scene{--sky1:#0a1330;--far:#131b33;--far2:#0f1730;--fw:#ffd27a;--bld:#232c45;--bld2:#1b2339;--roof:#2c3652;--win:#33415f;--win-on:#ffd27a;--walk:#2a3144;--road:#161a26;--dash:#596280;--tree:#1f5a45;--tree2:#17463a;--trunk:#3a2f27;--canopy:#39445f;--post:#4a556f;--inside:#ffe2a0;--sun:#f4f1de;--halo:#9db4ff;--cloud:#232e50;--ecg:#ff453a;--starop:.9;--signbg:#e9eef7;--heli:#ff453a;--rotor:#9aa4b8;--pad:#39445f}}
-.scene .s0{stop-color:var(--sky1);stop-opacity:0}.scene .s1{stop-color:var(--sky1);stop-opacity:1}
+/* ---------- hospital scene (sits under the sign-in card) ---------- */
+.authwrap{width:100%;max-width:440px}
+.scene{--sky0:#bfe0ff;--sky1:#eef7ff;--far:#d6dee9;--far2:#c4cedb;--fw:#b9cbe0;--bld:#fff;--bld2:#eef2f7;--roof:#dde4ee;--win:#b9d3ee;--win-on:#ffe3a3;--walk:#e1e5ea;--road:#9aa3af;--dash:#fff;--tree:#7ccf9b;--tree2:#5fb882;--trunk:#9b7b55;--canopy:#f4f6f9;--post:#c4ccd8;--inside:#fff1cf;--sun:#ffd60a;--halo:#fff2a8;--cloud:#fff;--ecg:#ff3b30;--starop:0;--signbg:#fff;--glass:rgba(150,200,255,.5);--chair:#6b7280;
+position:relative;margin-top:14px;border-radius:26px;overflow:hidden;aspect-ratio:2/1;background:var(--sky1);box-shadow:var(--sh),0 0 0 1px var(--line);animation:up .7s .15s var(--ease) both}
+.scene svg{display:block;width:100%;height:100%}
+@media(prefers-color-scheme:dark){.scene{--sky0:#070d24;--sky1:#18244d;--far:#131b33;--far2:#0f1730;--fw:#ffd27a;--bld:#232c45;--bld2:#1b2339;--roof:#2c3652;--win:#33415f;--win-on:#ffd27a;--walk:#2a3144;--road:#161a26;--dash:#596280;--tree:#1f5a45;--tree2:#17463a;--trunk:#3a2f27;--canopy:#39445f;--post:#4a556f;--inside:#ffe2a0;--sun:#f4f1de;--halo:#9db4ff;--cloud:#232e50;--ecg:#ff453a;--starop:.9;--signbg:#e9eef7;--glass:rgba(120,160,230,.35);--chair:#9aa4b8}}
+.scene .s0{stop-color:var(--sky0)}.scene .s1{stop-color:var(--sky1)}
 .stars{opacity:var(--starop)}.stars circle{fill:#fff;animation:tw 4s ease-in-out infinite}
 .sun{fill:var(--sun)}.halo{fill:var(--halo);opacity:.3}
-.cloud{fill:var(--cloud);opacity:.85;animation:drift 150s linear infinite}.cloud.c2{animation-duration:200s;animation-delay:-90s}.cloud.c3{animation-duration:260s;animation-delay:-30s}.cloud.c1{animation-delay:-60s}
-.ecg{fill:none;stroke:var(--ecg);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100 100;opacity:.5;animation:ecg 4.5s ease-in-out infinite}
-.plus{fill:#ff3b30;opacity:0;animation:rise 7s ease-out infinite}
-.far{fill:var(--far)}.far2{fill:var(--far2)}.fw{fill:var(--fw);opacity:.7}
-.trunk{fill:var(--trunk)}.tree{fill:var(--tree)}.tree2{fill:var(--tree2)}
-.bld{fill:var(--bld)}.bld2{fill:var(--bld2)}.roof{fill:var(--roof)}.pad{fill:var(--pad)}.padt{fill:#ff3b30;font:700 22px -apple-system,Helvetica,Arial,sans-serif}
-.signbg{fill:var(--signbg)}.sgn{fill:var(--ink);font:700 11px -apple-system,Helvetica,Arial,sans-serif;letter-spacing:.3em;opacity:.7}.er{fill:#fff;font:700 11px -apple-system,Helvetica,Arial,sans-serif;letter-spacing:.2em}
+.cloud{fill:var(--cloud);opacity:.85;animation:drift 110s linear infinite -30s}.cloud.c2{animation-duration:160s;animation-delay:-100s}
+.ecg{fill:none;stroke:var(--ecg);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100 100;opacity:.55;animation:ecg 4.5s ease-in-out infinite}
+.far{fill:var(--far)}.far2{fill:var(--far2)}.fw{fill:var(--fw);opacity:.7}.trunk{fill:var(--trunk)}.tree{fill:var(--tree)}.tree2{fill:var(--tree2)}
+.bld{fill:var(--bld)}.bld2{fill:var(--bld2)}.roof{fill:var(--roof)}.post{fill:var(--post)}.beacon{fill:#ff3b30;animation:beacon 1.2s ease-in-out infinite}
+.signbg{fill:var(--signbg)}.pulse{transform-box:fill-box;transform-origin:center;animation:beat 1.6s ease-in-out infinite}
 .win{fill:var(--win)}.win.on{fill:var(--win-on)}.win.fl{animation:flick 7s ease-in-out infinite}
-.inside{fill:var(--inside)}
-.walk{fill:var(--walk)}.road{fill:var(--road)}.dash{stroke:var(--dash);stroke-width:3;stroke-dasharray:26 22;opacity:.8}
-.post{fill:var(--post)}.lamp{fill:var(--lamp)}.canopy{fill:var(--canopy)}.post2{fill:var(--canopy)}
-.amb{animation:rush 16s infinite}
-.wh{transform-box:fill-box;transform-origin:center;animation:roll 16s infinite}
+.inside{fill:var(--inside)}.dl,.dr{fill:var(--glass);stroke:var(--post);stroke-width:1.5}.dl{animation:doorL 16s infinite}.dr{animation:doorR 16s infinite}.dframe{stroke:var(--post);stroke-width:2}
+.canopy{fill:var(--canopy)}.ersign{fill:#d92d27;animation:erblink 2s steps(1) infinite}.er{fill:#fff;font:700 6.2px -apple-system,Helvetica,Arial,sans-serif;letter-spacing:.12em}
+.walk{fill:var(--walk)}.road{fill:var(--road)}.dash{stroke:var(--dash);stroke-width:2;stroke-dasharray:16 14;opacity:.8}
+.walk1{animation:walkR 40s linear infinite}.w1{animation-duration:38s;animation-delay:-10s}.w2{animation-name:walkL;animation-duration:46s;animation-delay:-20s}.w3{animation-duration:52s;animation-delay:-42s}.w4{animation-duration:66s;animation-delay:-34s}
+.bobw{animation:bobw .45s ease-in-out infinite alternate}.chair{fill:var(--chair)}.chairw{stroke:var(--chair);stroke-width:2}
+.swh{fill:#222}.crew{animation:crew 16s infinite}
+.amb{animation:arrive 16s infinite}.wh{transform-box:fill-box;transform-origin:center;animation:roll 16s infinite}.rin{fill:#3a3a3c;animation:rin 16s infinite}
+.ambB{animation:passB 16s linear infinite}.whB{transform-box:fill-box;transform-origin:center;animation:rollB 16s linear infinite}
 .sirR,.gR{animation:sir .6s steps(1) infinite}.sirB,.gB{animation:sir .6s steps(1) infinite -.3s}
-.heli{animation:fly 46s linear infinite -14s}.bob{animation:bob 2.2s ease-in-out infinite alternate}
-.hb{fill:var(--heli)}.hw{fill:#cfe6ff}
-.rotor{fill:var(--rotor);opacity:.75;transform-box:fill-box;transform-origin:center;animation:rotor .22s linear infinite}
-.rotor2{fill:var(--rotor);opacity:.5;transform-box:fill-box;transform-origin:center;animation:rotor .15s linear infinite}
-.ped{animation:walk 20s ease-in-out infinite alternate}.p1{animation-duration:17s}.p2{animation-duration:23s;animation-delay:-6s}.p3{animation-duration:19s;animation-delay:-3s}.p4{animation-duration:9s;animation-delay:-2s}.p5{animation-duration:26s;animation-delay:-9s}.p6{animation-duration:21s;animation-delay:-12s}
-.car{animation:drive 30s linear infinite}.k1{animation-duration:27s;animation-delay:-4s}.k2{animation-name:driveL;animation-duration:33s;animation-delay:-12s}.k3{animation-duration:40s;animation-delay:-22s}.k4{animation-name:driveL;animation-duration:25s;animation-delay:-3s}.k5{animation-duration:46s;animation-delay:-32s}
-@keyframes rush{0%{transform:translateX(-260px);animation-timing-function:cubic-bezier(.2,.7,.3,1)}36%{transform:translateX(621px)}52%{transform:translateX(621px);animation-timing-function:cubic-bezier(.55,0,.9,.5)}100%{transform:translateX(1820px)}}
-@keyframes roll{0%{transform:rotate(0);animation-timing-function:cubic-bezier(.2,.7,.3,1)}36%{transform:rotate(4204deg)}52%{transform:rotate(4204deg);animation-timing-function:cubic-bezier(.55,0,.9,.5)}100%{transform:rotate(9930deg)}}
+@keyframes arrive{0%{transform:translateX(-230px);animation-timing-function:cubic-bezier(.2,.7,.3,1)}22%{transform:translateX(343px)}76%{transform:translateX(343px);animation-timing-function:cubic-bezier(.55,0,.9,.5)}100%{transform:translateX(900px)}}
+@keyframes roll{0%{transform:rotate(0);animation-timing-function:cubic-bezier(.2,.7,.3,1)}22%{transform:rotate(2736deg)}76%{transform:rotate(2736deg);animation-timing-function:cubic-bezier(.55,0,.9,.5)}100%{transform:rotate(5396deg)}}
+@keyframes crew{0%,28%{transform:translateX(282px);opacity:0}30%{transform:translateX(282px);opacity:1;animation-timing-function:ease-in-out}58%{transform:translateX(212px);opacity:1}64%{transform:translateX(200px);opacity:0}100%{transform:translateX(200px);opacity:0}}
+@keyframes rin{0%,25%{opacity:0}28%,66%{opacity:1}69%,100%{opacity:0}}
+@keyframes doorL{0%,40%{transform:translateX(0)}48%,62%{transform:translateX(-34px)}70%,100%{transform:translateX(0)}}
+@keyframes doorR{0%,40%{transform:translateX(0)}48%,62%{transform:translateX(34px)}70%,100%{transform:translateX(0)}}
+@keyframes passB{0%,80%{transform:translateX(780px)}100%{transform:translateX(-280px)}}
+@keyframes rollB{0%,80%{transform:rotate(0)}100%{transform:rotate(5060deg)}}
 @keyframes sir{0%,49%{opacity:1}50%,100%{opacity:.12}}
-@keyframes drive{from{transform:translateX(-150px)}to{transform:translateX(1750px)}}
-@keyframes driveL{from{transform:translateX(1750px)}to{transform:translateX(-150px)}}
-@keyframes walk{from{transform:translateX(-50px)}to{transform:translateX(90px)}}
-@keyframes drift{from{transform:translateX(-300px)}to{transform:translateX(1900px)}}
-@keyframes fly{from{transform:translateX(-220px)}to{transform:translateX(1820px)}}
-@keyframes bob{from{transform:translateY(-6px)}to{transform:translateY(6px)}}
-@keyframes rotor{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.12)}}
+@keyframes walkR{from{transform:translateX(-60px)}to{transform:translateX(700px)}}
+@keyframes walkL{from{transform:translateX(700px)}to{transform:translateX(-60px)}}
+@keyframes bobw{from{transform:translateY(0)}to{transform:translateY(-1.6px)}}
+@keyframes drift{from{transform:translateX(-120px)}to{transform:translateX(780px)}}
+@keyframes beat{0%,60%,100%{transform:scale(1)}10%{transform:scale(1.16)}20%{transform:scale(1)}30%{transform:scale(1.1)}}
+@keyframes beacon{50%{opacity:.2}}@keyframes erblink{0%{fill:#d92d27}50%{fill:#ff4d45}}
 @keyframes flick{0%,60%,100%{fill:var(--win-on)}68%,90%{fill:var(--win)}}
 @keyframes ecg{0%{stroke-dashoffset:100}55%{stroke-dashoffset:0}100%{stroke-dashoffset:-100}}
-@keyframes rise{0%{transform:translateY(0);opacity:0}25%{opacity:.5}100%{transform:translateY(-80px);opacity:0}}
 @keyframes tw{50%{opacity:.15}}
-@media(prefers-reduced-motion:reduce){.scene *{animation:none!important}.scene .amb{transform:translateX(621px)}.scene .ecg{stroke-dashoffset:0}.scene .car,.scene .heli,.scene .cloud{display:none}}
+@media(prefers-reduced-motion:reduce){.scene *{animation:none!important}.scene .amb{transform:translateX(343px)}.scene .crew{transform:translateX(240px);opacity:1}.scene .ambB,.scene .walk1{display:none}.scene .ecg{stroke-dashoffset:0}.scene .dl{transform:translateX(-34px)}.scene .dr{transform:translateX(34px)}.scene .rin{opacity:1}}
