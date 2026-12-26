@@ -68,7 +68,7 @@ curl -X PATCH $URL/appointments/<ID>/cancel     -H "$AUTH" -H 'content-type: app
 | `deps.py`, `security.py`, `ratelimit.py` | Authentication, token/password handling, abuse limits |
 | `errors.py` + handlers | Domain errors -> `{detail, code}` with the right status code |
 | `clock.py` | Single source of "now" so time rules are testable |
-| `static/` | Single-page UI (patient booking + doctor dashboard), served by the same app |
+| `static/` | Single-page UI (patient booking + doctor dashboard, animated hospital background), served by the same app |
 
 ### Data model
 - **Doctor** (id, name, specialty, email/password when claimed)
@@ -97,7 +97,7 @@ Seeded doctors and hours (clinic time):
 8. **Assumptions:** accounts and roles go beyond the brief; `create_all` plus a tiny additive upgrade on startup instead of migrations (Alembic for real schema evolution); cancelling is allowed at any time; a patient may hold at most 20 upcoming appointments.
 
 ### Growth path
-Alembic migrations, a `Clinic` table (multi-clinic + timezone), notifications (SMS/email via a queue), Redis for rate limits and an availability cache, doctor time-off table, read replicas.
+Doctor-managed working hours (new doctors currently get a default weekday schedule), Alembic migrations, a `Clinic` table (multi-clinic + timezone), notifications (SMS/email via a queue), Redis for rate limits and an availability cache, doctor time-off table, read replicas.
 
 ---
 
@@ -124,23 +124,24 @@ Create a **patient** account. Public. Returns a token.
 Rules: name 1-120 chars, phone 5-32, valid email, password 8-128. Errors: `409 email_taken`, `422 validation_error`, `429 rate_limited`.
 
 #### `POST /auth/register-doctor`
-A doctor claims one of the seeded profiles. Public but needs the clinic's invite code (`DOCTOR_INVITE_CODE` env var; if unset, doctor sign-up is disabled).
+Doctor sign-up. Public, but gated by the clinic's invite code (`DOCTOR_INVITE_CODE` env var; if unset, doctor sign-up is disabled). A **new doctor enters their own name and specialty** and gets a fresh profile (default hours Mon-Fri 09:00-13:00 and 14:00-17:00; `Dr.` is added to the name if missing).
 ```json
 // request
-{"doctor_id": 1, "invite_code": "<given by the clinic>", "email": "amina@clinic.test", "password": "doctorpass1"}
+{"name": "Jane Mwangi", "specialty": "Cardiology", "invite_code": "<given by the clinic>", "email": "jane@clinic.example", "password": "doctorpass1"}
 // 201
-{"token": "<signed-token>", "user": {"role": "doctor", "id": 1, "name": "Dr. Amina Wanjiru", "email": "amina@clinic.test", "phone": null, "specialty": "General practice"}}
+{"token": "<signed-token>", "user": {"role": "doctor", "id": 6, "name": "Dr. Jane Mwangi", "email": "jane@clinic.example", "phone": null, "specialty": "Cardiology"}}
 ```
-Errors: `403 doctor_signup_disabled | bad_invite_code`, `404 doctor_not_found`, `409 doctor_claimed | email_taken`, `429 rate_limited` (5 wrong codes -> 15 min lockout).
+Optional: send `"doctor_id": 1` (instead of name/specialty) to **claim one of the 5 seeded profiles**, e.g. Dr. Amina Wanjiru.
+Errors: `403 doctor_signup_disabled | bad_invite_code`, `404 doctor_not_found` (claim), `409 doctor_claimed | email_taken`, `422 validation_error` (name/specialty missing), `429 rate_limited` (5 wrong codes -> 15 min lockout).
 
 #### `POST /auth/login`
-Patients and doctors use the same endpoint; the role is decided by the account.
+Patients and doctors use the same endpoint. `role` is optional (`"patient"` or `"doctor"`): when sent, only that kind of account can sign in (the web UI sends it from its Patient/Doctor toggle).
 ```json
 // request
-{"email": "jane@example.com", "password": "supersecret1"}
+{"email": "jane@example.com", "password": "supersecret1", "role": "patient"}
 // 200 -> same shape as register
 ```
-Errors: `401 bad_credentials` (same message whether the email exists or not), `429 rate_limited` (5 failures per email -> 15 min lockout; 30 requests/min per IP).
+Errors: `401 bad_credentials` (same message whether the email exists, the password is wrong, or the role doesn't match), `422` (unknown role), `429 rate_limited` (5 failures per email -> 15 min lockout; 30 requests/min per IP).
 
 #### `GET /auth/me`
 Current user (`role`, `id`, `name`, `email`, ...). Any signed-in user. `401` otherwise.
@@ -247,12 +248,12 @@ Liveness probe used by the pipeline: `{"status": "ok"}`.
 ---
 
 ## Roles & security
-**Roles:** `patient` (self sign-up) and `doctor` (claims one seeded profile with the clinic invite code). The role comes from the signed token, never from request bodies.
+**Roles:** `patient` (self sign-up) and `doctor` (creates their own profile with the clinic invite code). The role comes from the signed token, never from request bodies.
 
 | Threat | Control |
 |---|---|
 | **IDOR / BOLA** | Every object access is checked against the token (patient owns it, or doctor is its doctor). Non-owners get the *same 404* as a missing id, so ids can't be probed. `patient_id` in the booking body is validated against the token. `/doctors/me/appointments` is scoped by token, not a path id. No endpoint returns another user's PII. |
-| **Privilege escalation** | Role is only set server-side. Doctor sign-up needs the invite code (constant-time compare, 5 bad codes -> 15 min lockout) and an unclaimed profile. Doctors can't book or reschedule; they can cancel only *their own* appointments. Explicit schemas prevent mass-assignment. |
+| **Privilege escalation** | Role is only set server-side. Doctor sign-up needs the invite code (constant-time compare, 5 bad codes -> 15 min lockout); claiming a seeded profile also needs it to be unclaimed. Doctors can't book or reschedule; they can cancel only *their own* appointments. Explicit schemas prevent mass-assignment. |
 | **SQL injection** | SQLAlchemy ORM with bound parameters everywhere; the only raw SQL is constant DDL at startup. Tests fire injection payloads at login, path ids, query params and bodies. |
 | **Brute force / credential stuffing** | scrypt password hashes; 5 failed logins per email -> 429 (15 min); 30 auth requests/min per IP; unknown emails still burn a hash (no timing oracle); generic error message. |
 | **Token abuse** | HMAC-SHA256 signed, 24 h expiry, role inside the signature. Trade-off: bearer token in `localStorage` is readable by XSS - mitigated by strict CSP, escaping, and no inline scripts. No server-side revocation until expiry (would add a token-version column). |

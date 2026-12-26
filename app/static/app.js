@@ -29,14 +29,12 @@ $('#scrim').onclick=closeSheet;
 function layout(){
   const reg=mode==='register',doc=rrole==='doctor';
   $('#authSeg').dataset.i=reg?1:0;$$('#authSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
-  $('#roleSeg').hidden=!reg;$('#roleSeg').dataset.i=doc?1:0;$$('#roleSeg button').forEach(b=>b.classList.toggle('on',b.dataset.r===rrole));
-  $$('.pf').forEach(e=>e.hidden=!(reg&&!doc));$$('.df').forEach(e=>e.hidden=!(reg&&doc));
-  $('#authBtn').textContent=!reg?'Sign in':'Create account';$('#authErr').textContent='';
-  $('#pw').autocomplete=reg?'new-password':'current-password';
-}
-async function loadDoctorOptions(){
-  try{const list=await api('/doctors');const free=list.filter(d=>!d.claimed);
-    $('#dsel').innerHTML=free.length?free.map(d=>`<option value="${d.id}">${esc(d.name)} · ${esc(d.specialty)}</option>`).join(''):'<option value="">All doctor profiles are taken</option>'}catch(e){}
+  $('#roleSeg').dataset.i=doc?1:0;$$('#roleSeg button').forEach(b=>b.classList.toggle('on',b.dataset.r===rrole));
+  $('#nm').hidden=!reg;$('#nm').placeholder=doc?'Your full name':'Full name';$('#nm').autocomplete=doc?'off':'name';
+  $('#ph').hidden=!(reg&&!doc);$$('.df').forEach(e=>e.hidden=!(reg&&doc));
+  $('#authBtn').textContent=reg?'Create account':doc?'Sign in as doctor':'Sign in';
+  $('#authSub').textContent=doc?(reg?'Join the clinic’s doctors.':'Sign in to see your schedule.'):'Book your visit in a few taps.';
+  $('#authErr').textContent='';$('#pw').autocomplete=reg?'new-password':'current-password';
 }
 $$('#authSeg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;layout()});
 $$('#roleSeg button').forEach(b=>b.onclick=()=>{rrole=b.dataset.r;layout()});
@@ -45,15 +43,16 @@ $('#authForm').onsubmit=async e=>{
   const fail=m=>{$('#authErr').textContent=m;panel.classList.remove('shake');void panel.offsetWidth;panel.classList.add('shake')};
   const email=$('#em').value.trim(),password=$('#pw').value;
   if(!email||!password)return fail('Enter your email and password');
-  let path='/auth/login',body={email,password};
+  let path='/auth/login',body={email,password,role:rrole};
   if(mode==='register'){
     if(password.length<8)return fail('Password must be at least 8 characters');
+    const name=$('#nm').value.trim();if(!name)return fail('Enter your full name');
     if(rrole==='patient'){
-      body={name:$('#nm').value.trim(),phone:$('#ph').value.trim(),email,password};path='/auth/register';
-      if(!body.name||body.phone.length<5)return fail('Enter your name and phone number');
+      body={name,phone:$('#ph').value.trim(),email,password};path='/auth/register';
+      if(body.phone.length<5)return fail('Enter your phone number');
     }else{
-      body={doctor_id:+$('#dsel').value,invite_code:$('#inv').value.trim(),email,password};path='/auth/register-doctor';
-      if(!body.doctor_id)return fail('Choose your doctor profile');
+      body={name,specialty:$('#sp').value.trim(),invite_code:$('#inv').value.trim(),email,password};path='/auth/register-doctor';
+      if(!body.specialty)return fail('Enter your specialty');
       if(!body.invite_code)return fail('Enter the clinic invite code');
     }
   }
@@ -63,8 +62,8 @@ $('#authForm').onsubmit=async e=>{
 };
 function logout(){
   token=null;me=null;LS.del('token');closeSheet();$('#bar').classList.remove('on');$('#menu').hidden=true;$('#done').hidden=true;
-  $('#app').hidden=true;$('#auth').hidden=false;$('#authForm').classList.add('enter');$('#pw').value='';$('#inv').value='';
-  mode='login';rrole='patient';layout();loadDoctorOptions();
+  document.body.classList.remove('in-app');$('#app').hidden=true;$('#auth').hidden=false;$('#authForm').classList.add('enter');$('#pw').value='';$('#inv').value='';
+  mode='login';rrole='patient';layout();
 }
 $('#logout').onclick=logout;
 $('#meBtn').onclick=e=>{e.stopPropagation();$('#menu').hidden=!$('#menu').hidden};
@@ -72,7 +71,7 @@ document.addEventListener('click',()=>$('#menu').hidden=true);
 
 /* ---------- shell ---------- */
 async function enter(){
-  $('#auth').hidden=true;$('#app').hidden=false;
+  $('#auth').hidden=true;$('#app').hidden=false;document.body.classList.add('in-app');
   const h=new Date().getHours(),doc=isDoc();
   const first=doc?me.name.split(' ').slice(0,2).join(' '):me.name.split(' ')[0];
   $('#hello').textContent=`${h<12?'Good morning':h<18?'Good afternoon':'Good evening'}, ${first}.`;
@@ -193,7 +192,7 @@ async function loadAgenda(){
 
 /* ---------- boot ---------- */
 (async()=>{
-  layout();loadDoctorOptions();
+  layout();
   if(token){try{me=await api('/auth/me');await enter();return}catch(e){token=null;LS.del('token')}}
   $('#auth').hidden=false;$('#authForm').classList.add('enter');
 })();

@@ -25,3 +25,13 @@ def seed(db: Session) -> None:
                 doc.working_hours.append(WorkingHours(weekday=d, start_time=start, end_time=end))
         db.add(doc)
     db.commit()
+
+
+DEFAULT_BLOCKS = [(time(9), time(13)), (time(14), time(17))]
+
+
+def add_default_hours(doctor: Doctor) -> None:
+    """New doctors start Mon-Fri 09:00-13:00 and 14:00-17:00 (doctor-managed hours = future work)."""
+    for day in range(5):
+        for start, end in DEFAULT_BLOCKS:
+            doctor.working_hours.append(WorkingHours(weekday=day, start_time=start, end_time=end))

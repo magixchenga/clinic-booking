@@ -95,3 +95,49 @@ def test_doctor_signup_login_and_claim_rules(client, monkeypatch):
     claimed = {x["id"]: x["claimed"] for x in client.get("/doctors").json()}
     assert claimed[1] is True and claimed[2] is False
     assert "email" not in client.get("/doctors").json()[0]
+
+
+# ---- new doctors create their own profile; role-aware sign-in -----------------------
+def _new_doctor(client, monkeypatch, **over):
+    monkeypatch.setenv("DOCTOR_INVITE_CODE", "clinic-secret")
+    body = {"name": "Jane Mwangi", "specialty": "Cardiology", "invite_code": "clinic-secret", "email": "jane.doc@example.com", "password": PASSWORD}
+    return client.post("/auth/register-doctor", json={**body, **over})
+
+
+def test_new_doctor_gets_own_profile_with_default_hours(client, monkeypatch):
+    r = _new_doctor(client, monkeypatch)
+    assert r.status_code == 201
+    u = r.json()["user"]
+    assert u["role"] == "doctor" and u["name"] == "Dr. Jane Mwangi" and u["specialty"] == "Cardiology" and u["id"] == 6  # 5 seeded + new
+    docs = client.get("/doctors").json()
+    assert len(docs) == 6 and docs[-1]["name"] == "Dr. Jane Mwangi"
+    assert len(client.get("/doctors/6/availability", params={"date": "2030-01-07"}).json()["slots"]) == 14  # Mon 09-13, 14-17
+    assert client.get("/doctors/6/availability", params={"date": "2030-01-12"}).json()["slots"] == []  # Saturday
+
+
+def test_doctor_title_not_doubled_and_name_required(client, monkeypatch):
+    assert _new_doctor(client, monkeypatch, name="Dr Sam Otieno").json()["user"]["name"] == "Dr Sam Otieno"
+    bad = _new_doctor(client, monkeypatch, email="x@example.com", name="  ")
+    assert bad.status_code == 422 and bad.json()["code"] == "validation_error"
+    assert _new_doctor(client, monkeypatch, email="y@example.com", specialty="").status_code == 422
+    assert _new_doctor(client, monkeypatch, email="z@example.com", name="A" * 101).status_code == 422
+
+
+def test_new_doctor_still_needs_invite_code_and_unique_email(client, monkeypatch):
+    assert _new_doctor(client, monkeypatch, invite_code="nope").status_code == 403
+    assert _new_doctor(client, monkeypatch).status_code == 201
+    dup = _new_doctor(client, monkeypatch, name="Someone Else")
+    assert dup.status_code == 409 and dup.json()["code"] == "email_taken"
+
+
+def test_login_role_filter(client, monkeypatch):
+    register_patient(client, "pat@example.com")
+    _new_doctor(client, monkeypatch, email="doc@example.com")
+    login = lambda e, role=None: client.post("/auth/login", json={"email": e, "password": PASSWORD, **({"role": role} if role else {})})
+    assert login("doc@example.com", "doctor").json()["user"]["role"] == "doctor"
+    assert login("pat@example.com", "patient").json()["user"]["role"] == "patient"
+    assert login("doc@example.com").json()["user"]["role"] == "doctor"  # role optional
+    wrong = login("pat@example.com", "doctor")
+    assert wrong.status_code == 401 and wrong.json()["code"] == "bad_credentials"
+    assert login("doc@example.com", "patient").status_code == 401
+    assert client.post("/auth/login", json={"email": "doc@example.com", "password": PASSWORD, "role": "admin"}).status_code == 422

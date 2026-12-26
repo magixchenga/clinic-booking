@@ -1,5 +1,6 @@
 import hmac
 import os
+import re
 
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import func, select
@@ -12,6 +13,7 @@ from app.deps import Principal, current_user
 from app.errors import Conflict, Forbidden, NotFound, TooManyRequests, Unauthorized
 from app.models import Doctor, Patient
 from app.ratelimit import client_ip, limiter
+from app.seed import add_default_hours
 from app.security import DUMMY_HASH, hash_password, make_token, verify_password
 
 LOCKOUT_FAILS, LOCKOUT_WINDOW = 5, 15 * 60
@@ -38,6 +40,11 @@ def _email_in_use(db: Session, email: str) -> bool:
         db.scalar(select(Patient.id).where(func.lower(Patient.email) == email))
         or db.scalar(select(Doctor.id).where(func.lower(Doctor.email) == email))
     )
+
+
+def _doctor_name(raw: str) -> str:
+    name = " ".join(raw.split())
+    return name if re.match(r"(?i)^dr\.?\s", name) else f"Dr. {name}"
 
 
 def _user_out(role: str, obj) -> dict:
@@ -67,7 +74,8 @@ def register(body: schemas.RegisterRequest, db: Session = Depends(get_db)):
 
 @router.post("/register-doctor", response_model=schemas.AuthOut, status_code=201)
 def register_doctor(body: schemas.DoctorRegisterRequest, request: Request, db: Session = Depends(get_db)):
-    """Doctors claim an existing profile with the clinic's invite code (env DOCTOR_INVITE_CODE)."""
+    """Doctor sign-up, gated by the clinic invite code (env DOCTOR_INVITE_CODE).
+    New doctor: name + specialty create a fresh profile (default hours). Or `doctor_id` claims a seeded one."""
     code = os.getenv("DOCTOR_INVITE_CODE")
     if not code:
         raise Forbidden("Doctor sign-up is currently disabled.", "doctor_signup_disabled")
@@ -77,15 +85,23 @@ def register_doctor(body: schemas.DoctorRegisterRequest, request: Request, db: S
     if not hmac.compare_digest(body.invite_code.encode(), code.encode()):
         limiter.fail(key)
         raise Forbidden("Invalid invite code.", "bad_invite_code")
-    doctor = db.get(Doctor, body.doctor_id)
-    if not doctor:
-        raise NotFound("Doctor profile not found.", "doctor_not_found")
-    if doctor.password_hash:
-        raise DoctorClaimed("This doctor profile already has an account.")
     email = body.email.strip().lower()
-    if _email_in_use(db, email):
-        raise EmailTaken("An account with this email already exists.")
-    doctor.email, doctor.password_hash = email, hash_password(body.password)
+    pw = hash_password(body.password)
+    if body.doctor_id is not None:
+        doctor = db.get(Doctor, body.doctor_id)
+        if not doctor:
+            raise NotFound("Doctor profile not found.", "doctor_not_found")
+        if doctor.password_hash:
+            raise DoctorClaimed("This doctor profile already has an account.")
+        if _email_in_use(db, email):
+            raise EmailTaken("An account with this email already exists.")
+        doctor.email, doctor.password_hash = email, pw
+    else:
+        if _email_in_use(db, email):
+            raise EmailTaken("An account with this email already exists.")
+        doctor = Doctor(name=_doctor_name(body.name), specialty=" ".join(body.specialty.split()), email=email, password_hash=pw)
+        add_default_hours(doctor)
+        db.add(doctor)
     try:
         db.commit()
     except IntegrityError:
@@ -102,12 +118,13 @@ def login(body: schemas.LoginRequest, db: Session = Depends(get_db)):
         raise TooManyRequests("Too many failed attempts. Try again in 15 minutes.", LOCKOUT_WINDOW)
     patient = db.scalar(select(Patient).where(func.lower(Patient.email) == email))
     doctor = db.scalar(select(Doctor).where(func.lower(Doctor.email) == email))
-    for role, user in (("patient", patient), ("doctor", doctor)):
-        if user and verify_password(body.password, user.password_hash):
+    candidates = [(r, u) for r, u in (("patient", patient), ("doctor", doctor)) if u and body.role in (None, r)]
+    for role, user in candidates:
+        if verify_password(body.password, user.password_hash):
             limiter.clear(key)
             return {"token": make_token(user.id, role), "user": _user_out(role, user)}
-    if not (patient or doctor):
-        verify_password(body.password, DUMMY_HASH)  # same work whether or not the email exists
+    if not candidates:
+        verify_password(body.password, DUMMY_HASH)  # same work whether or not a matching account exists
     limiter.fail(key)
     raise Unauthorized("Incorrect email or password.", "bad_credentials")
 
