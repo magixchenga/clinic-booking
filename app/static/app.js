@@ -190,6 +190,10 @@ async function loadAgenda(){
   }catch(e){box.innerHTML=`<div class="empty">${esc(e.message)}</div>`}
 }
 
+/* ---------- background scene: cover on wide screens, fit-to-width on narrow or tall ones ---------- */
+function fitScene(){const s=$('#scene svg');if(s)s.setAttribute('preserveAspectRatio',innerWidth/innerHeight<1.5?'xMidYMax meet':'xMidYMax slice')}
+addEventListener('resize',fitScene);fitScene();
+
 /* ---------- boot ---------- */
 (async()=>{
   layout();

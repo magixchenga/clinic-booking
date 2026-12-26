@@ -7,10 +7,14 @@ def test_root_serves_frontend_and_assets(client):
     assert "<script>" not in r.text and "onclick=" not in r.text  # strict CSP: no inline script
 
 
-def test_scene_sits_under_the_signin_card_only_and_role_toggle_present(client):
+def test_fullscreen_scene_is_part_of_the_signin_page_only(client):
+    import re
+
     html = client.get("/").text
     assert html.count('class="scene"') == 1
-    assert html.index('id="authForm"') < html.index('class="scene"') < html.index('id="app"')  # under the card, not full-page
+    assert html.index('id="auth"') < html.index('class="scene"') < html.index('id="authForm"') < html.index('id="app"')  # inside #auth, behind the card
     assert 'class="amb"' in html and 'class="crew"' in html and 'class="ambB"' in html  # ambulances + stretcher crew
+    css = client.get("/static/app.css").text
+    assert re.search(r"\.scene\{[^}]*position:fixed;inset:0;z-index:-1", css)  # covers the whole screen, behind content
     assert 'id="roleSeg"' in html and 'id="dsel"' not in html  # role toggle; no pre-populated doctor list
     assert 'value=' not in html.split('id="nm"')[1].split(">")[0]  # name field starts empty
