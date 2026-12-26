@@ -77,10 +77,10 @@ def test_booking_within_one_hour_rejected(client, patient, now):
     assert f"{MON}T09:00:00" not in slots(client, 1, MON)  # availability agrees
 
 
-def test_book_unknown_doctor_or_patient_404(client, patient):
+def test_book_unknown_doctor_404_and_other_patient_403(client, patient):
     assert book(client, patient, f"{MON}T09:00:00", doctor_id=99).status_code == 404
     r = client.post("/appointments", json={"doctor_id": 1, "patient_id": 99, "start_time": f"{MON}T09:00:00"})
-    assert r.status_code == 404
+    assert r.status_code == 403  # can't book on behalf of another id
 
 
 def test_timezone_aware_input_converted_to_clinic_time(client, patient):
@@ -158,5 +158,5 @@ def test_patient_upcoming_sorted_and_excludes_cancelled(client, patient):
     assert [a["id"] for a in r.json()] == [early["id"], late["id"]]
 
 
-def test_patient_unknown_404(client):
+def test_patient_unknown_404(client, patient):
     assert client.get("/patients/99/appointments").status_code == 404

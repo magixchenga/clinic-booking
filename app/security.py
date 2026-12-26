@@ -10,7 +10,7 @@ from app.config import DATABASE_URL
 # Set SECRET_KEY in production. Fallback is derived from DATABASE_URL (itself a secret)
 # so tokens survive restarts/cold starts on hosts where no key was configured.
 SECRET = (os.getenv("SECRET_KEY") or hashlib.sha256(f"clinic-token:{DATABASE_URL}".encode()).hexdigest()).encode()
-TOKEN_TTL = 7 * 24 * 3600
+TOKEN_TTL = 24 * 3600
 
 
 def hash_password(password: str) -> str:
@@ -30,6 +30,9 @@ def verify_password(password: str, stored: str | None) -> bool:
         return False
 
 
+DUMMY_HASH = hash_password("timing-equaliser")  # verified against when the email is unknown
+
+
 def _b64(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
 
@@ -38,19 +41,19 @@ def _sign(payload: str) -> str:
     return _b64(hmac.new(SECRET, payload.encode(), hashlib.sha256).digest())
 
 
-def make_token(patient_id: int) -> str:
-    payload = _b64(json.dumps({"sub": patient_id, "exp": int(time.time()) + TOKEN_TTL}).encode())
+def make_token(subject_id: int, role: str) -> str:
+    payload = _b64(json.dumps({"sub": subject_id, "role": role, "exp": int(time.time()) + TOKEN_TTL}).encode())
     return f"{payload}.{_sign(payload)}"
 
 
-def read_token(token: str) -> int | None:
+def read_token(token: str) -> tuple[int, str] | None:
     try:
         payload, sig = token.split(".")
         if not hmac.compare_digest(sig, _sign(payload)):
             return None
         data = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
-        if data["exp"] < time.time():
+        if data["exp"] < time.time() or data["role"] not in ("patient", "doctor"):
             return None
-        return int(data["sub"])
+        return int(data["sub"]), data["role"]
     except Exception:
         return None

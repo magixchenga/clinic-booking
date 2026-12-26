@@ -1,15 +1,17 @@
 from datetime import date, datetime, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app import clock
-from app.config import CLINIC_TZ, MIN_LEAD_MINUTES, SLOT_MINUTES
+from app.config import CLINIC_TZ, MAX_ACTIVE_APPOINTMENTS, MIN_LEAD_MINUTES, SLOT_MINUTES
 from app.errors import InvalidState, NotFound, SlotTaken, ValidationFailed
 from app.models import BOOKED, CANCELLED, Appointment, Doctor, Patient, WorkingHours
 
 SLOT = timedelta(minutes=SLOT_MINUTES)
+MAX_ACTIVE = MAX_ACTIVE_APPOINTMENTS
+MAX_DAYS_AHEAD = 365
 
 
 def normalize(dt: datetime) -> datetime:
@@ -81,6 +83,8 @@ def validate_slot(db: Session, doctor_id: int, start: datetime, ignore_id: int |
 
 def get_availability(db: Session, doctor_id: int, day: date) -> list[tuple[datetime, datetime]]:
     _get_doctor(db, doctor_id)
+    if day > clock.now().date() + timedelta(days=MAX_DAYS_AHEAD):
+        raise ValidationFailed("Date is too far in the future.", "date_too_far")
     day_start = datetime.combine(day, datetime.min.time())
     booked = set(
         db.scalars(
@@ -108,6 +112,13 @@ def book(db: Session, doctor_id: int, patient_id: int, start: datetime) -> Appoi
     if not db.get(Patient, patient_id):
         raise NotFound(f"Patient {patient_id} not found", "patient_not_found")
     start = validate_slot(db, doctor_id, start)
+    active = db.scalar(
+        select(func.count()).select_from(Appointment).where(
+            Appointment.patient_id == patient_id, Appointment.status == BOOKED, Appointment.start_time >= clock.now()
+        )
+    )
+    if active >= MAX_ACTIVE:
+        raise InvalidState(f"You can have at most {MAX_ACTIVE} upcoming appointments. Cancel one first.", "too_many_active")
     appt = Appointment(doctor_id=doctor_id, patient_id=patient_id, start_time=start, end_time=start + SLOT, status=BOOKED)
     db.add(appt)
     try:
@@ -155,3 +166,13 @@ def upcoming_for_patient(db: Session, patient_id: int) -> list[Appointment]:
             .order_by(Appointment.start_time)
         )
     )
+
+
+def doctor_appointments(db: Session, doctor_id: int, scope: str) -> list[Appointment]:
+    now = clock.now()
+    q = select(Appointment).options(joinedload(Appointment.patient)).where(Appointment.doctor_id == doctor_id)
+    if scope == "upcoming":
+        q = q.where(Appointment.status == BOOKED, Appointment.start_time >= now).order_by(Appointment.start_time).limit(300)
+    else:  # earlier: finished or cancelled, newest first
+        q = q.where(or_(Appointment.status == CANCELLED, Appointment.start_time < now)).order_by(Appointment.start_time.desc()).limit(100)
+    return list(db.scalars(q))

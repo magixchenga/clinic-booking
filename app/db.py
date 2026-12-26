@@ -21,14 +21,19 @@ def get_db():
 
 
 def ensure_schema() -> None:
-    """create_all + tiny additive upgrade for DBs created before auth existed (Alembic is the real answer)."""
+    """create_all + tiny additive upgrades for DBs created by earlier versions (Alembic is the real answer)."""
     Base.metadata.create_all(engine)
-    cols = {c["name"] for c in inspect(engine).get_columns("patients")}
-    if "password_hash" not in cols:
-        with engine.begin() as conn:
-            conn.execute(text("ALTER TABLE patients ADD COLUMN password_hash VARCHAR(255)"))
-    try:
-        with engine.begin() as conn:
-            conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_patient_email ON patients (email)"))
-    except Exception:  # legacy duplicate emails: skip rather than refuse to boot
-        pass
+    insp = inspect(engine)
+    additions = {"patients": ["password_hash"], "doctors": ["email", "password_hash"]}
+    for table, wanted in additions.items():
+        have = {c["name"] for c in insp.get_columns(table)}
+        for col in wanted:
+            if col not in have:
+                with engine.begin() as conn:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {col} VARCHAR(255)"))  # constants only, no user input
+    for name, table in (("uq_patient_email", "patients"), ("uq_doctor_email", "doctors")):
+        try:
+            with engine.begin() as conn:
+                conn.execute(text(f"CREATE UNIQUE INDEX IF NOT EXISTS {name} ON {table} (email)"))
+        except Exception:  # legacy duplicate emails: skip rather than refuse to boot
+            pass

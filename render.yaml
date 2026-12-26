@@ -5,6 +5,12 @@ services:
     plan: free
     autoDeploy: false          # deploys are triggered by GitHub Actions after tests pass
     healthCheckPath: /health
+    domains:
+      - clinic.oscar.co.ke
     envVars:
       - key: DATABASE_URL      # Neon connection string, set in the Render dashboard
+        sync: false
+      - key: SECRET_KEY        # long random string; signs login tokens
+        generateValue: true
+      - key: DOCTOR_INVITE_CODE  # share privately with doctors; unset = doctor sign-up disabled
         sync: false

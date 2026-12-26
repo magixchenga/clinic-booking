@@ -15,7 +15,15 @@ class Doctor(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
     specialty: Mapped[str] = mapped_column(String(120), default="General practice")
+    email: Mapped[str | None] = mapped_column(String(255), nullable=True)  # set when the doctor claims the profile
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     working_hours: Mapped[list["WorkingHours"]] = relationship(back_populates="doctor", cascade="all, delete-orphan")
+
+    __table_args__ = (Index("uq_doctor_email", "email", unique=True),)
+
+    @property
+    def claimed(self) -> bool:
+        return self.password_hash is not None
 
 
 class WorkingHours(Base):
@@ -52,6 +60,7 @@ class Appointment(Base):
     cancel_reason: Mapped[str | None] = mapped_column(String(500), nullable=True)
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=clock.now)
+    patient: Mapped["Patient"] = relationship()
 
     # The DB - not application code - is the final guard against double booking:
     # only ONE 'booked' row may exist per (doctor, start). Cancelled rows are kept

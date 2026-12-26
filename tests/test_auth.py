@@ -1,70 +1,97 @@
-from tests.conftest import MON, book
+import base64
+import json
 
-CREDS = {"name": "Ann Auth", "phone": "0700000001", "email": "ann@example.com", "password": "supersecret1"}
-
-
-def register(client, **over):
-    return client.post("/auth/register", json={**CREDS, **over})
+from tests.conftest import PASSWORD, register_doctor, register_patient
 
 
-def hdr(r):
-    return {"Authorization": f"Bearer {r.json()['token']}"}
+def test_register_login_me_patient(client):
+    p = register_patient(client)
+    assert p["role"] == "patient"
+    r = client.post("/auth/login", json={"email": "JANE@example.com", "password": PASSWORD})
+    assert r.status_code == 200 and r.json()["user"]["role"] == "patient"
+    assert "hash" not in r.text and PASSWORD not in r.text
+    me = client.get("/auth/me", headers={"Authorization": f"Bearer {r.json()['token']}"})
+    assert me.status_code == 200 and me.json()["email"] == "jane@example.com"
 
 
-def test_register_login_me(client):
-    r = register(client)
-    assert r.status_code == 201 and r.json()["patient"]["email"] == "ann@example.com"
-    assert "password" not in str(r.json()) and "hash" not in str(r.json())
-    login = client.post("/auth/login", json={"email": "ANN@example.com", "password": CREDS["password"]})
-    assert login.status_code == 200
-    me = client.get("/auth/me", headers=hdr(login))
-    assert me.status_code == 200 and me.json()["name"] == "Ann Auth"
-
-
-def test_duplicate_email_409_case_insensitive(client):
-    assert register(client).status_code == 201
-    r = register(client, email="ANN@Example.com")
+def test_duplicate_email_409_case_insensitive_across_roles(client, monkeypatch):
+    register_patient(client)
+    assert client.post("/auth/register", json={"name": "X", "phone": "0700000000", "email": "JANE@Example.com", "password": PASSWORD}).status_code == 409
+    register_doctor(client, monkeypatch, 1, "dr@example.com")
+    r = client.post("/auth/register", json={"name": "X", "phone": "0700000000", "email": "dr@example.com", "password": PASSWORD})
     assert r.status_code == 409 and r.json()["code"] == "email_taken"
 
 
-def test_bad_login_and_validation(client):
-    register(client)
-    r = client.post("/auth/login", json={"email": "ann@example.com", "password": "wrong-pass"})
-    assert r.status_code == 401 and r.json()["code"] == "bad_credentials"
-    assert client.post("/auth/login", json={"email": "nobody@example.com", "password": "x"}).status_code == 401
-    assert register(client, email="x@y.com", password="short").status_code == 422
-    assert register(client, email="not-an-email").status_code == 422
+def test_validation_errors_dont_echo_passwords(client):
+    r = client.post("/auth/register", json={"name": "X", "phone": "0700000000", "email": "bad", "password": "short-pw"})
+    assert r.status_code == 422 and r.json()["code"] == "validation_error"
+    assert "short-pw" not in r.text
+    assert client.post("/auth/register", json={"name": "X", "phone": "0700000000", "email": "a@b.co", "password": "short"}).status_code == 422
 
 
-def test_me_requires_valid_token(client):
+def test_role_cannot_be_chosen_by_client(client):
+    r = client.post("/auth/register", json={"name": "Eve", "phone": "0700000009", "email": "eve@example.com", "password": PASSWORD, "role": "doctor", "doctor_id": 1})
+    assert r.status_code == 201 and r.json()["user"]["role"] == "patient"
+    assert client.get("/doctors/me/appointments", headers={"Authorization": f"Bearer {r.json()['token']}"}).status_code == 403
+
+
+def test_forged_or_tampered_tokens_rejected(client):
+    p = register_patient(client)
+    payload, sig = p["token"].split(".")
+    data = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+    data["role"] = "doctor"
+    forged = base64.urlsafe_b64encode(json.dumps(data).encode()).rstrip(b"=").decode() + "." + sig
+    for bad in (forged, p["token"][:-3] + "abc", "garbage", "a.b"):
+        r = client.get("/auth/me", headers={"Authorization": f"Bearer {bad}"})
+        assert r.status_code == 401 and r.json()["code"] == "invalid_token"
     assert client.get("/auth/me").status_code == 401
-    r = client.get("/auth/me", headers={"Authorization": "Bearer garbage.token"})
-    assert r.status_code == 401 and r.json()["code"] == "invalid_token"
-    tampered = hdr(register(client))["Authorization"][:-3] + "abc"
-    assert client.get("/auth/me", headers={"Authorization": tampered}).status_code == 401
+    assert client.get("/auth/me", headers={"Authorization": "Basic abc"}).status_code == 401
 
 
-def test_signed_in_users_only_touch_their_own_appointments(client):
-    a, b = register(client), register(client, email="bob@example.com", name="Bob")
-    ha, hb = hdr(a), hdr(b)
-    pa, pb = a.json()["patient"]["id"], b.json()["patient"]["id"]
-    mk = lambda h, pid, t: client.post("/appointments", headers=h, json={"doctor_id": 1, "patient_id": pid, "start_time": t})
-    appt = mk(ha, pa, f"{MON}T09:00:00")
-    assert appt.status_code == 201
-    assert mk(hb, pa, f"{MON}T10:00:00").status_code == 403  # booking for someone else
-    aid = appt.json()["id"]
-    assert client.patch(f"/appointments/{aid}/cancel", headers=hb, json={"reason": "x"}).status_code == 403
-    assert client.patch(f"/appointments/{aid}/reschedule", headers=hb, json={"start_time": f"{MON}T10:00:00"}).status_code == 403
-    assert client.get(f"/patients/{pa}/appointments", headers=hb).status_code == 403
-    assert client.get(f"/patients/{pa}/appointments", headers=ha).status_code == 200
-    assert client.patch(f"/appointments/{aid}/cancel", headers=ha, json={"reason": "x"}).status_code == 200
+def test_bad_login_is_generic(client):
+    register_patient(client)
+    a = client.post("/auth/login", json={"email": "jane@example.com", "password": "wrong-password"})
+    b = client.post("/auth/login", json={"email": "nobody@example.com", "password": "wrong-password"})
+    assert a.status_code == b.status_code == 401 and a.json() == b.json()
 
 
-def test_anonymous_api_still_open_as_in_the_brief(client, patient):
-    assert book(client, patient, f"{MON}T09:00:00").status_code == 201
+def test_login_lockout_after_5_failures(client):
+    register_patient(client)
+    for _ in range(5):
+        assert client.post("/auth/login", json={"email": "jane@example.com", "password": "nope-nope"}).status_code == 401
+    r = client.post("/auth/login", json={"email": "jane@example.com", "password": PASSWORD})  # even the right one
+    assert r.status_code == 429 and "retry-after" in r.headers
 
 
-def test_legacy_duplicate_patient_email_409(client):
-    body = {"name": "A", "phone": "0711111111", "email": "dup@example.com"}
-    assert client.post("/patients", json=body).status_code == 201
-    assert client.post("/patients", json=body).status_code == 409
+def test_ip_rate_limit_on_auth(client):
+    codes = [client.post("/auth/login", json={"email": f"u{i}@example.com", "password": "x"}).status_code for i in range(35)]
+    assert 429 in codes and codes[0] == 401
+
+
+# ---- doctor sign-up ------------------------------------------------------------
+def test_doctor_signup_disabled_without_invite_code(client, monkeypatch):
+    monkeypatch.delenv("DOCTOR_INVITE_CODE", raising=False)
+    r = client.post("/auth/register-doctor", json={"doctor_id": 1, "invite_code": "x", "email": "d@example.com", "password": PASSWORD})
+    assert r.status_code == 403 and r.json()["code"] == "doctor_signup_disabled"
+
+
+def test_doctor_signup_needs_correct_code_and_locks_out_guessing(client, monkeypatch):
+    monkeypatch.setenv("DOCTOR_INVITE_CODE", "clinic-secret")
+    body = {"doctor_id": 1, "invite_code": "guess", "email": "d@example.com", "password": PASSWORD}
+    for _ in range(5):
+        assert client.post("/auth/register-doctor", json=body).status_code == 403
+    assert client.post("/auth/register-doctor", json={**body, "invite_code": "clinic-secret"}).status_code == 429
+
+
+def test_doctor_signup_login_and_claim_rules(client, monkeypatch):
+    d = register_doctor(client, monkeypatch, 1, "dr1@example.com")
+    assert d["role"] == "doctor"
+    r = client.post("/auth/login", json={"email": "dr1@example.com", "password": PASSWORD})
+    assert r.status_code == 200 and r.json()["user"]["role"] == "doctor" and r.json()["user"]["specialty"]
+    again = client.post("/auth/register-doctor", json={"doctor_id": 1, "invite_code": "clinic-secret", "email": "other@example.com", "password": PASSWORD})
+    assert again.status_code == 409 and again.json()["code"] == "doctor_claimed"
+    missing = client.post("/auth/register-doctor", json={"doctor_id": 99, "invite_code": "clinic-secret", "email": "z@example.com", "password": PASSWORD})
+    assert missing.status_code == 404
+    claimed = {x["id"]: x["claimed"] for x in client.get("/doctors").json()}
+    assert claimed[1] is True and claimed[2] is False
+    assert "email" not in client.get("/doctors").json()[0]

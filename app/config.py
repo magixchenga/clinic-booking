@@ -16,3 +16,6 @@ DATABASE_URL = _db_url()
 CLINIC_TZ = ZoneInfo(os.getenv("CLINIC_TZ", "Africa/Nairobi"))
 SLOT_MINUTES = 30
 MIN_LEAD_MINUTES = int(os.getenv("MIN_LEAD_MINUTES", "60"))
+
+MAX_ACTIVE_APPOINTMENTS = int(os.getenv("MAX_ACTIVE_APPOINTMENTS", "20"))  # anti slot-hoarding
+MAX_BODY_BYTES = 16 * 1024

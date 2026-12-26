@@ -1,26 +1,59 @@
-from fastapi import APIRouter, Depends
+import hmac
+import os
+
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import schemas
 from app.db import get_db
-from app.deps import required_patient
-from app.errors import SlotTaken, Unauthorized
-from app.models import Patient
-from app.security import hash_password, make_token, verify_password
+from app.deps import Principal, current_user
+from app.errors import Conflict, Forbidden, NotFound, TooManyRequests, Unauthorized
+from app.models import Doctor, Patient
+from app.ratelimit import client_ip, limiter
+from app.security import DUMMY_HASH, hash_password, make_token, verify_password
 
-router = APIRouter(prefix="/auth", tags=["auth"])
+LOCKOUT_FAILS, LOCKOUT_WINDOW = 5, 15 * 60
 
 
-class EmailTaken(SlotTaken):
+def ip_limit(request: Request) -> None:
+    if not limiter.allow(f"ip:{client_ip(request)}", 30, 60):
+        raise TooManyRequests("Too many requests. Please slow down.", 60)
+
+
+router = APIRouter(prefix="/auth", tags=["auth"], dependencies=[Depends(ip_limit)])
+
+
+class EmailTaken(Conflict):
     code = "email_taken"
+
+
+class DoctorClaimed(Conflict):
+    code = "doctor_claimed"
+
+
+def _email_in_use(db: Session, email: str) -> bool:
+    return bool(
+        db.scalar(select(Patient.id).where(func.lower(Patient.email) == email))
+        or db.scalar(select(Doctor.id).where(func.lower(Doctor.email) == email))
+    )
+
+
+def _user_out(role: str, obj) -> dict:
+    out = {"role": role, "id": obj.id, "name": obj.name, "email": obj.email}
+    if role == "patient":
+        out["phone"] = obj.phone
+    else:
+        out["specialty"] = obj.specialty
+    return out
 
 
 @router.post("/register", response_model=schemas.AuthOut, status_code=201)
 def register(body: schemas.RegisterRequest, db: Session = Depends(get_db)):
+    """Patient sign-up. Role is never taken from the request."""
     email = body.email.strip().lower()
-    if db.scalar(select(Patient.id).where(func.lower(Patient.email) == email)):
+    if _email_in_use(db, email):
         raise EmailTaken("An account with this email already exists.")
     patient = Patient(name=body.name.strip(), phone=body.phone.strip(), email=email, password_hash=hash_password(body.password))
     db.add(patient)
@@ -29,17 +62,56 @@ def register(body: schemas.RegisterRequest, db: Session = Depends(get_db)):
     except IntegrityError:
         db.rollback()
         raise EmailTaken("An account with this email already exists.")
-    return {"token": make_token(patient.id), "patient": patient}
+    return {"token": make_token(patient.id, "patient"), "user": _user_out("patient", patient)}
+
+
+@router.post("/register-doctor", response_model=schemas.AuthOut, status_code=201)
+def register_doctor(body: schemas.DoctorRegisterRequest, request: Request, db: Session = Depends(get_db)):
+    """Doctors claim an existing profile with the clinic's invite code (env DOCTOR_INVITE_CODE)."""
+    code = os.getenv("DOCTOR_INVITE_CODE")
+    if not code:
+        raise Forbidden("Doctor sign-up is currently disabled.", "doctor_signup_disabled")
+    key = f"invite:{client_ip(request)}"
+    if limiter.failures(key, LOCKOUT_WINDOW) >= LOCKOUT_FAILS:
+        raise TooManyRequests("Too many invalid invite codes. Try again later.", LOCKOUT_WINDOW)
+    if not hmac.compare_digest(body.invite_code.encode(), code.encode()):
+        limiter.fail(key)
+        raise Forbidden("Invalid invite code.", "bad_invite_code")
+    doctor = db.get(Doctor, body.doctor_id)
+    if not doctor:
+        raise NotFound("Doctor profile not found.", "doctor_not_found")
+    if doctor.password_hash:
+        raise DoctorClaimed("This doctor profile already has an account.")
+    email = body.email.strip().lower()
+    if _email_in_use(db, email):
+        raise EmailTaken("An account with this email already exists.")
+    doctor.email, doctor.password_hash = email, hash_password(body.password)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise EmailTaken("An account with this email already exists.")
+    return {"token": make_token(doctor.id, "doctor"), "user": _user_out("doctor", doctor)}
 
 
 @router.post("/login", response_model=schemas.AuthOut)
 def login(body: schemas.LoginRequest, db: Session = Depends(get_db)):
-    patient = db.scalar(select(Patient).where(func.lower(Patient.email) == body.email.strip().lower()))
-    if not patient or not verify_password(body.password, patient.password_hash):
-        raise Unauthorized("Incorrect email or password.", "bad_credentials")  # same message either way
-    return {"token": make_token(patient.id), "patient": patient}
+    email = body.email.strip().lower()
+    key = f"fail:{email}"
+    if limiter.failures(key, LOCKOUT_WINDOW) >= LOCKOUT_FAILS:
+        raise TooManyRequests("Too many failed attempts. Try again in 15 minutes.", LOCKOUT_WINDOW)
+    patient = db.scalar(select(Patient).where(func.lower(Patient.email) == email))
+    doctor = db.scalar(select(Doctor).where(func.lower(Doctor.email) == email))
+    for role, user in (("patient", patient), ("doctor", doctor)):
+        if user and verify_password(body.password, user.password_hash):
+            limiter.clear(key)
+            return {"token": make_token(user.id, role), "user": _user_out(role, user)}
+    if not (patient or doctor):
+        verify_password(body.password, DUMMY_HASH)  # same work whether or not the email exists
+    limiter.fail(key)
+    raise Unauthorized("Incorrect email or password.", "bad_credentials")
 
 
-@router.get("/me", response_model=schemas.PatientOut)
-def me(patient: Patient = Depends(required_patient)):
-    return patient
+@router.get("/me", response_model=schemas.UserOut)
+def me(user: Principal = Depends(current_user)):
+    return _user_out(user.role, user.patient or user.doctor)
