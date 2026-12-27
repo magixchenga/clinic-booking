@@ -131,4 +131,6 @@ def login(body: schemas.LoginRequest, db: Session = Depends(get_db)):
 
 @router.get("/me", response_model=schemas.UserOut)
 def me(user: Principal = Depends(current_user)):
-    return _user_out(user.role, user.patient or user.doctor)
+    out = _user_out("patient" if user.patient else "doctor", user.patient or user.doctor)
+    out["role"] = user.role  # "demo" for the reviewer token
+    return out

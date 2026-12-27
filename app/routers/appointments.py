@@ -16,9 +16,9 @@ def _authorize(db: Session, appointment_id: int, user: Principal, *, doctor_may:
     non-existent id, so IDs can't be probed (no IDOR, no enumeration)."""
     appt = db.get(Appointment, appointment_id)
     if appt:
-        if user.role == "patient" and appt.patient_id == user.patient.id:
+        if user.patient and appt.patient_id == user.patient.id:
             return
-        if user.role == "doctor" and appt.doctor_id == user.doctor.id:
+        if user.doctor and appt.doctor_id == user.doctor.id:
             if doctor_may:
                 return
             raise Forbidden("Doctors can't reschedule patient appointments. Cancel it instead.", "doctor_cannot_reschedule")
@@ -27,7 +27,7 @@ def _authorize(db: Session, appointment_id: int, user: Principal, *, doctor_may:
 
 @router.post("", response_model=schemas.AppointmentOut, status_code=201)
 def create(body: schemas.AppointmentCreate, db: Session = Depends(get_db), user: Principal = Depends(current_user)):
-    if user.role != "patient":
+    if user.patient is None:
         raise Forbidden("Only patients can book appointments.", "patient_only")
     if body.patient_id is not None and body.patient_id != user.patient.id:
         raise Forbidden("You can only book appointments for yourself.", "not_your_account")

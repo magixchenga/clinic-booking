@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from app import models  # noqa: F401  (register tables)
 from app.config import MAX_BODY_BYTES
 from app.db import SessionLocal, ensure_schema
+from app.demo import ensure_demo_accounts
 from app.errors import BookingError
 from app.routers import appointments, auth, doctors, patients
 from app.seed import seed
@@ -34,6 +35,7 @@ async def lifespan(app: FastAPI):
     ensure_schema()
     with SessionLocal() as db:
         seed(db)
+        ensure_demo_accounts(db)
     yield
 
 

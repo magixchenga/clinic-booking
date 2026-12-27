@@ -41,7 +41,7 @@ curl -X PATCH $URL/appointments/<ID>/reschedule -H "$AUTH" -H 'content-type: app
 curl -X PATCH $URL/appointments/<ID>/cancel     -H "$AUTH" -H 'content-type: application/json' -d '{"reason":"Feeling better"}'
 ```
 
-**Demo access for reviewers:** the submission email includes ready-made demo credentials and 14-day tokens for a demo patient and a demo doctor (paste a token into **Authorize** in `/docs`, without the word `Bearer`). Maintainers mint more with `scripts/make_token.py` (see the file's header); changing `SECRET_KEY` on Render revokes every token.
+**Demo access for reviewers:** the submission email contains a single demo token. Paste it into **Authorize** in `/docs` (without the word `Bearer`) and every endpoint works with no sign-up. It is enabled only when the server has a `DEMO_TOKEN` environment variable (24+ characters) and authenticates as two fake accounts, **Demo Patient** and **Dr. Demo**, so you can book as the patient and see it on the doctor's schedule (`GET /doctors/me/appointments`). It is not an admin key: ownership checks still apply, it can't touch anyone else's data, and those accounts have no password. Remove the variable to switch it off instantly. (`scripts/make_token.py` can also mint per-account tokens.)
 
 ## Brief -> implementation (all paths and methods exactly as specified)
 | Requirement in the brief | Endpoint |
