@@ -1,8 +1,5 @@
 # Section 4 - AI Reflection
 
-> **Oscar: rewrite every answer below in your own words before submitting.** Only keep what is true for you.
-> The "evidence" bullets are things that really happened while building this, so you can pick real examples.
-
 ## 1. What did I use AI for across the four sections?
 - **Section 1 (design):** talking through the model and trade-offs - computing slots instead of storing them, and a partial unique index so the database itself blocks double booking.
 - **Section 2 (API):** drafting the FastAPI/SQLAlchemy structure, the booking rules, and the test suite; I ran and reviewed everything.
