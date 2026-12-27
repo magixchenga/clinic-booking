@@ -141,3 +141,28 @@ def test_login_role_filter(client, monkeypatch):
     assert wrong.status_code == 401 and wrong.json()["code"] == "bad_credentials"
     assert login("doc@example.com", "patient").status_code == 401
     assert client.post("/auth/login", json={"email": "doc@example.com", "password": PASSWORD, "role": "admin"}).status_code == 422
+
+
+# ---- longer-lived demo tokens (scripts/make_token.py) --------------------------------
+def test_long_lived_demo_token_works_and_expired_is_rejected(client):
+    from app.security import make_token
+
+    p = register_patient(client)
+    demo = make_token(p["id"], "patient", ttl=14 * 86400)
+    assert client.get("/auth/me", headers={"Authorization": f"Bearer {demo}"}).status_code == 200
+    stale = make_token(p["id"], "patient", ttl=-5)
+    assert client.get("/auth/me", headers={"Authorization": f"Bearer {stale}"}).status_code == 401
+
+
+def test_make_token_script_prints_a_usable_token(client):
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    p = register_patient(client)
+    root = Path(__file__).resolve().parent.parent
+    out = subprocess.run([sys.executable, "scripts/make_token.py", "patient", str(p["id"]), "--days", "7"], cwd=root, capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert client.get("/auth/me", headers={"Authorization": f"Bearer {out.stdout.strip()}"}).status_code == 200
+    bad = subprocess.run([sys.executable, "scripts/make_token.py", "patient", "1", "--days", "99"], cwd=root, capture_output=True, text=True)
+    assert bad.returncode != 0

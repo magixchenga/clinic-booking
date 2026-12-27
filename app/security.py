@@ -41,8 +41,8 @@ def _sign(payload: str) -> str:
     return _b64(hmac.new(SECRET, payload.encode(), hashlib.sha256).digest())
 
 
-def make_token(subject_id: int, role: str) -> str:
-    payload = _b64(json.dumps({"sub": subject_id, "role": role, "exp": int(time.time()) + TOKEN_TTL}).encode())
+def make_token(subject_id: int, role: str, ttl: int = TOKEN_TTL) -> str:
+    payload = _b64(json.dumps({"sub": subject_id, "role": role, "exp": int(time.time()) + ttl}).encode())
     return f"{payload}.{_sign(payload)}"
 
 
