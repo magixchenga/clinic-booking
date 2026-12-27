@@ -16,7 +16,7 @@ def test_fullscreen_scene_is_part_of_the_signin_page_only(client):
     assert 'class="amb"' in html and 'class="crew"' in html and 'class="ambB"' in html  # ambulances + stretcher crew
     css = client.get("/static/app.css").text
     assert re.search(r"\.scene\{[^}]*position:fixed;inset:0;z-index:-1", css)  # covers the whole screen, behind content
-    assert 'id="roleSeg"' in html and 'id="dsel"' not in html  # role toggle; no pre-populated doctor list
+    assert 'id="roleBtn"' in html and 'id="roleSeg"' not in html and 'id="dsel"' not in html  # small corner pill, no pre-populated doctor list
     assert 'value=' not in html.split('id="nm"')[1].split(">")[0]  # name field starts empty
 
 

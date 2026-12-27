@@ -29,15 +29,15 @@ $('#scrim').onclick=closeSheet;
 function layout(){
   const reg=mode==='register',doc=rrole==='doctor';
   $('#authSeg').dataset.i=reg?1:0;$$('#authSeg button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
-  $('#roleSeg').dataset.i=doc?1:0;$$('#roleSeg button').forEach(b=>b.classList.toggle('on',b.dataset.r===rrole));
+  $('#roleBtn').textContent=doc?'I’m a patient':'I’m a doctor';$('#roleBtn').classList.toggle('on',doc);
   $('#nm').hidden=!reg;$('#nm').placeholder=doc?'Your full name':'Full name';$('#nm').autocomplete=doc?'off':'name';
-  $('#ph').hidden=!(reg&&!doc);$$('.df').forEach(e=>e.hidden=!(reg&&doc));
+  $('#ph').hidden=!(reg&&!doc);$('#dfRow').hidden=!(reg&&doc);
   $('#authBtn').textContent=reg?'Create account':doc?'Sign in as doctor':'Sign in';
   $('#authSub').textContent=doc?(reg?'Join the clinic’s doctors.':'Sign in to see your schedule.'):'Book your visit in a few taps.';
   $('#authErr').textContent='';$('#pw').autocomplete=reg?'new-password':'current-password';
 }
 $$('#authSeg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;layout()});
-$$('#roleSeg button').forEach(b=>b.onclick=()=>{rrole=b.dataset.r;layout()});
+$('#roleBtn').onclick=()=>{rrole=rrole==='doctor'?'patient':'doctor';layout()};
 $('#authForm').onsubmit=async e=>{
   e.preventDefault();const btn=$('#authBtn'),panel=$('#authForm');
   const fail=m=>{$('#authErr').textContent=m;panel.classList.remove('shake');void panel.offsetWidth;panel.classList.add('shake')};

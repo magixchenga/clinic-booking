@@ -140,3 +140,9 @@ position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;background
 @keyframes ecg{0%{stroke-dashoffset:100}55%{stroke-dashoffset:0}100%{stroke-dashoffset:-100}}
 @keyframes tw{50%{opacity:.15}}
 @media(prefers-reduced-motion:reduce){.scene *{animation:none!important}.scene .amb{transform:translateX(770px)}.scene .crew{transform:translateX(630px);opacity:1}.scene .ambB,.scene .taxi,.scene .walk1{display:none}.scene .ecg{stroke-dashoffset:0}.scene .dl{transform:translateX(-40px)}.scene .dr{transform:translateX(40px)}.scene .rin{opacity:1}}
+
+/* compact card: role switch is a corner pill (adds no height) */
+.panel{position:relative}
+.rolepill{position:absolute;top:14px;right:14px;border:0;background:var(--fill);color:var(--sub);font-size:12.5px;font-weight:500;padding:6px 12px;border-radius:99px;transition:background .2s,color .2s,transform .15s}
+.rolepill:hover{color:var(--text)}.rolepill:active{transform:scale(.96)}.rolepill.on{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}

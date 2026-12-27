@@ -46,16 +46,15 @@
 <g class="whB"><circle cx="122" cy="-12" r="12" fill="#1c1c1e"/><circle cx="122" cy="-12" r="5" fill="#8e8e93"/><rect x="121" y="-24" width="2" height="24" fill="#3a3a3c"/></g>
 </g></g></g></g></svg></div>
   <form class="panel" id="authForm" novalidate>
+    <button type="button" class="rolepill" id="roleBtn">I’m a doctor</button>
     <div class="mark"><svg viewBox="0 0 32 32" fill="none"><path d="M16 6v20M6 16h20" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></svg></div>
     <h1>Welcome to Clinic</h1>
     <p class="sub" id="authSub">Book your visit in a few taps.</p>
-    <div class="seg role" id="roleSeg" data-i="0"><span class="thumb"></span><button type="button" data-r="patient" class="on">Patient</button><button type="button" data-r="doctor">Doctor</button></div>
     <div class="seg" id="authSeg" data-i="0"><span class="thumb"></span><button type="button" data-m="login" class="on">Sign in</button><button type="button" data-m="register">Create account</button></div>
     <input id="nm" placeholder="Full name" autocomplete="name" maxlength="100" hidden>
     <input class="pf" id="ph" placeholder="Phone" inputmode="tel" autocomplete="tel" maxlength="32" hidden>
-    <input class="df" id="sp" list="specs" placeholder="Specialty (e.g. Cardiology)" autocomplete="off" maxlength="120" hidden>
+    <div class="two" id="dfRow" hidden><input id="sp" list="specs" placeholder="Specialty" autocomplete="off" maxlength="120"><input id="inv" type="password" placeholder="Invite code" autocomplete="off" maxlength="128"></div>
     <datalist id="specs"><option value="General practice"><option value="Paediatrics"><option value="Cardiology"><option value="Dermatology"><option value="Dentistry"><option value="Gynaecology"><option value="Orthopaedics"><option value="Ophthalmology"><option value="Psychiatry"></datalist>
-    <input class="df" id="inv" type="password" placeholder="Clinic invite code" autocomplete="off" maxlength="128" hidden>
     <input id="em" type="email" placeholder="Email" autocomplete="email" maxlength="255">
     <input id="pw" type="password" placeholder="Password" autocomplete="current-password" maxlength="128">
     <div class="err" id="authErr" role="alert"></div>
