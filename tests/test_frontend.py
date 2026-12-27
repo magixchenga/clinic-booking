@@ -25,3 +25,8 @@ def test_assets_are_cache_busted_and_revalidated(client):
     assert "/static/app.css?v=" in html and "/static/app.js?v=" in html
     r = client.get("/static/app.css")
     assert r.status_code == 200 and r.headers["cache-control"] == "no-cache"
+
+
+def test_card_is_compact_and_translucent(client):
+    css = client.get("/static/app.css").text
+    assert "max-width:340px" in css and "backdrop-filter:blur(26px)" in css and "var(--card) 50%" in css

@@ -191,7 +191,13 @@ async function loadAgenda(){
 }
 
 /* ---------- background scene: always edge to edge; narrower windows keep the hospital side in view ---------- */
-function fitScene(){const s=$('#scene svg');if(s)s.setAttribute('preserveAspectRatio',innerWidth/innerHeight<1.6?'xMaxYMax slice':'xMidYMax slice')}
+function fitScene(){
+  const s=$('#scene svg');if(!s)return;const r=innerWidth/innerHeight;
+  if(r<.9){ /* phones: frame the ER door, stretcher and ambulance */
+    const w=600*r,x0=Math.max(0,Math.min(960-w,745-w/2));
+    s.setAttribute('viewBox',`${x0} 0 ${w} 600`);s.setAttribute('preserveAspectRatio','xMidYMax slice');
+  }else{s.setAttribute('viewBox','0 0 960 600');s.setAttribute('preserveAspectRatio',r<1.6?'xMaxYMax slice':'xMidYMax slice')}
+}
 addEventListener('resize',fitScene);fitScene();
 
 /* ---------- boot ---------- */
