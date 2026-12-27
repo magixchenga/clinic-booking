@@ -18,3 +18,10 @@ def test_fullscreen_scene_is_part_of_the_signin_page_only(client):
     assert re.search(r"\.scene\{[^}]*position:fixed;inset:0;z-index:-1", css)  # covers the whole screen, behind content
     assert 'id="roleSeg"' in html and 'id="dsel"' not in html  # role toggle; no pre-populated doctor list
     assert 'value=' not in html.split('id="nm"')[1].split(">")[0]  # name field starts empty
+
+
+def test_assets_are_cache_busted_and_revalidated(client):
+    html = client.get("/").text
+    assert "/static/app.css?v=" in html and "/static/app.js?v=" in html
+    r = client.get("/static/app.css")
+    assert r.status_code == 200 and r.headers["cache-control"] == "no-cache"

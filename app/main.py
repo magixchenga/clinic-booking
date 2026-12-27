@@ -1,9 +1,10 @@
 from contextlib import asynccontextmanager
+import hashlib
 from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app import models  # noqa: F401  (register tables)
@@ -14,6 +15,18 @@ from app.routers import appointments, auth, doctors, patients
 from app.seed import seed
 
 STATIC = Path(__file__).parent / "static"
+
+
+def _index_html() -> str:
+    """index.html with ?v=<content hash> on css/js so browsers can never run stale assets against new markup."""
+    html = (STATIC / "index.html").read_text()
+    for name in ("app.css", "app.js"):
+        digest = hashlib.md5((STATIC / name).read_bytes()).hexdigest()[:10]
+        html = html.replace(f"/static/{name}", f"/static/{name}?v={digest}")
+    return html
+
+
+INDEX_HTML = _index_html()
 
 
 @asynccontextmanager
@@ -53,8 +66,7 @@ async def hardening(request: Request, call_next):
     path = request.url.path
     if not path.startswith(("/docs", "/redoc", "/openapi.json")):  # Swagger UI needs CDN + inline scripts
         h["Content-Security-Policy"] = CSP
-    if not path.startswith("/static"):
-        h["Cache-Control"] = "no-store"
+    h["Cache-Control"] = "no-cache" if path.startswith("/static") else "no-store"
     return response
 
 
@@ -85,4 +97,4 @@ def health():
 
 @app.get("/", include_in_schema=False)
 def root():
-    return FileResponse(STATIC / "index.html")
+    return HTMLResponse(INDEX_HTML)
