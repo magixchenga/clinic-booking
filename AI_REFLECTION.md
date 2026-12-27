@@ -1,5 +1,4 @@
 # Section 4 - AI Reflection
-# Section 4 - AI Reflection
 
 ## 1. What did I use AI for across the four sections?
 
